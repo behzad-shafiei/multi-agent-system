@@ -1,0 +1,31 @@
+name: Task 3 grading
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: task3-grading
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify design
+        run: |
+          unzip -q Task3-inputs.zip -d task3
+          cd task3
+          python3 check.py
+      - name: Collect original responses
+        working-directory: task3
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 -u collect.py | tee collection.log
+        shell: bash
+      - name: Save even incomplete runs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: task3-evidence
+          path: task3/
+          retention-days: 10
